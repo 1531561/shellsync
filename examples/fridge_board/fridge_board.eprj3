@@ -1,0 +1,105 @@
+{
+  "name": "fridge_board",
+  "owner_uuid": "0b2a691c578445828678bb3b599229cd",
+  "creator_uuid": "0b2a691c578445828678bb3b599229cd",
+  "created_at": "2026-12-09 20:27:37",
+  "updated_at": "2026-12-09 20:27:37",
+  "modifier_uuid": "0b2a691c578445828678bb3b599229cd",
+  "content": "shellsync board frame",
+  "archive": false,
+  "cbb_project": 0,
+  "thumb": "",
+  "ticket": 1,
+  "g_ticket": 1,
+  "boards": [],
+  "block_symbol_attrs_groups": {},
+  "default_sheet": "d7f6ef3bad7d6d11",
+  "branch_uuid": "",
+  "pcb_count": 0,
+  "format": "folder",
+  "profile": {
+    "boards": {
+      "5e4c9a93dff590f4": {
+        "uuid": "5e4c9a93dff590f4",
+        "title": "Board1",
+        "zIndex": 1
+      }
+    },
+    "schematics": {
+      "01def2c4450df28c": {
+        "uuid": "01def2c4450df28c",
+        "name": "Schematic1",
+        "board": "5e4c9a93dff590f4",
+        "source": "",
+        "version": "1796819262987",
+        "updateTime": 1796819262987
+      }
+    },
+    "sheets": {
+      "d5d899cee551c912": {
+        "uuid": "d5d899cee551c912",
+        "title": "P1",
+        "schematic_uuid": "01def2c4450df28c",
+        "zIndex": 1,
+        "source": "",
+        "version": "1796819262987",
+        "updateTime": 1796819262987
+      }
+    },
+    "pcbs": {
+      "8cb7f4a6f1d0a28a": {
+        "uuid": "8cb7f4a6f1d0a28a",
+        "title": "PCB1",
+        "board": "",
+        "parent_uuid": "",
+        "source": "",
+        "version": "1796819263697",
+        "updateTime": 1796819263697
+      },
+      "35ffc7df8b4aeb3b": {
+        "uuid": "35ffc7df8b4aeb3b",
+        "title": "PCB1_1",
+        "board": "5e4c9a93dff590f4",
+        "parent_uuid": "",
+        "source": "",
+        "version": "1796819260584",
+        "updateTime": 1796819260584
+      }
+    },
+    "panels": {
+      "d9d99bd3631d7be8": {
+        "uuid": "d9d99bd3631d7be8",
+        "title": "Panel1",
+        "zIndex": null
+      }
+    },
+    "blockSymbols": {},
+    "owner": {
+      "uuid": "0b2a691c578445828678bb3b599229cd"
+    },
+    "simSchematics": {},
+    "simulations": {}
+  },
+  "config": {
+    "defaultSheet": "d7f6ef3bad7d6d11",
+    "settings": {
+      "UNIVERSAL": {
+        "dataType": "UNIVERSAL",
+        "data": {
+          "allowLibRename": true,
+          "defaultNetName": true,
+          "wireMultipleNet": true,
+          "netFlagCrossLayerConnection": true,
+          "netLabelCrossPageConnection": true,
+          "busGenerateNetClass": true,
+          "relevanceDisplayRow": "SINGLE",
+          "relevanceBelongSchPage": "NAME",
+          "relevanceLocation": "ZONE",
+          "multipartCrossLayer": true,
+          "nonElectronicAddIntoBom": false,
+          "nonElectronicUpdatePcb": false
+        }
+      }
+    }
+  }
+}
