@@ -25,8 +25,10 @@
 | 真源驱动嘉立创EDA 生成板框（.eprj3） | 已实现 | `tools/jlceda_bridge.py` + `tools/draw_board_frame.js`，样例 `examples/fridge_board/` |
 | EDA API 探测记录（可复现） | 已实现 | `docs/eda_probe.md` |
 | 磁铁避让孔 / 异形板框（C2/C5 决策后） | 规划中 | 待 C2 决策 |
-| AI 自然语言增量改版入口（结构化 patch + 约束锁定） | 规划中 | `tools/ai_patch/` |
-| MCP Server 封装（供任意 Agent 调用） | 规划中 | `mcp_server.py` |
+| 增量改版 patch 预演 + 约束锁定 | 已实现 | `mcp_server.py` 的 `simulate_fix`，触碰锁定路径即拒绝 |
+| MCP Server 封装（供任意 Agent 调用） | 已实现 | 标准库实现 MCP stdio + JSON-RPC，`python mcp_server.py` 启动，零第三方依赖 |
+| 模型兼容性验证方案 | 已定义 | `docs/model_compat.md`，6 家统一样例与记录表，实测前均标待实测 |
+| AI 自然语言 → 结构化 patch（模型侧解析） | 规划中 | 由 Agent 通过 MCP 工具完成，不需额外代码 |
 
 **已知限制（如实说明）**：当前干涉检测基于轴对齐包围盒，适用于本场景的方形/圆形特征；曲面精确求交、走线拓扑（冲突 C5）尚未纳入自动检测。`validate_geometry.py` 只读取真源，不写回。
 
@@ -41,19 +43,23 @@ cd shellsync
 # 1. 几何自检（打印全部特征包围盒、越界、干涉）
 python tools/validate_geometry.py
 
-# 2. 运行测试案例（4 个文件，17 项测试）
+# 2. 运行测试案例（6 个文件，23 项测试）
 python -m unittest discover -s tests -v
 
 # 3. 由真源生成嘉立创EDA 板框工程（需本机装 EDA 专业版 v4.1.70+）
 python tools/jlceda_bridge.py
 # 产物：examples/fridge_board/fridge_board.eprj3（用嘉立创EDA 打开即可）
+
+# 4. 启动 MCP Server（供 Agent 宿主连接）
+python mcp_server.py
+# 宿主配置见 docs/model_compat.md
 ```
 
 Fusion 外壳重建需在 Autodesk Fusion 360 中运行：
 实用程序 → 脚本和附加模块 → 脚本页 → 添加 `tools/fusion_model.py` → 运行。
 运行后自动导出 STEP / STL 到脚本所在目录。改 `data/product_params.json` 后重新运行即全模型联动。
 
-## 测试案例（3 个，均可运行）
+## 测试案例（6 个，均可运行）
 
 | 案例 | 文件 | 预期结果 |
 |---|---|---|
@@ -61,6 +67,7 @@ Fusion 外壳重建需在 Autodesk Fusion 360 中运行：
 | 真源单点改动传导 | `tests/test_single_source.py` | 修改电池仓/磁铁参数后，干涉集合按预期变化，证明两端同源 |
 | 端到端：参数修复闭环 | `tests/test_end_to_end.py` | 应用修复参数后干涉数由 5 降为 0，且结果幂等 |
 | EDA 板框桥接（离线核验） | `tests/test_eda_bridge.py` | mm→mil 换算正确；样例工程板框为真源 36×72mm、板框层 11 |
+| MCP 协议与工具调用 | `tests/test_mcp_server.py` | 握手/工具列举/四工具调用均合规；锁定路径触碰即拒绝 |
 
 ## 模型接入记录
 
@@ -92,10 +99,12 @@ shellsync/
 │   ├── fridge_addin/               # Fusion 附加模块
 │   ├── jlceda_bridge.py            # 真源 → EDA 板框工程（入口）
 │   └── draw_board_frame.js         # EDA 端板框绘制脚本
-├── tests/                          # 4 个可运行测试案例
+├── mcp_server.py                   # MCP Server 入口（零第三方依赖）
+├── tests/                          # 6 个可运行测试案例
 ├── docs/
 │   ├── 验收表.md                   # 目标-实现对照
-│   └── eda_probe.md                # EDA API 探测记录
+│   ├── eda_probe.md                # EDA API 探测记录
+│   └── model_compat.md             # 模型兼容性验证方案
 ├── examples/fridge_board/          # 生成的 .eprj3 样例工程
 └── README.md
 ```
