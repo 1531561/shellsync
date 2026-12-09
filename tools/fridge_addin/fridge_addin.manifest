@@ -1,0 +1,11 @@
+{
+  "autodeskProduct": "Fusion360",
+  "type": "addin",
+  "id": "fridge_addin",
+  "author": "WorkBuddy",
+  "description": { "": "智能冰箱贴外壳自动建模：打开设计文档即自动生成并导出STEP/STL" },
+  "version": "1.0.0",
+  "runOnStartup": true,
+  "supportedOS": "windows|mac",
+  "editEnabled": false
+}
