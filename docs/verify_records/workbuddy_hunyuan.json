@@ -1,0 +1,119 @@
+{
+  "generated_at": "2026-12-09T20:50:19+08:00",
+  "artifact_version": "52604ce",
+  "python": "3.13.14",
+  "vendor": "Tencent",
+  "model": "Hunyuan Hy",
+  "model_version": "WorkBuddy 内置（宿主未提供细分版本号）",
+  "agent_host": "WorkBuddy",
+  "host_version": "WorkBuddy Desktop",
+  "host_note": "赛事规则明确将 WorkBuddy 列为合规 Agent 宿主。本次在 WorkBuddy 会话中经 MCP stdio 驱动统一 MCP Server 完成样例 A~D；verify_model_host.py 提供完全可复现的运行命令，无需任何 API Key。",
+  "transport": "MCP stdio / JSON-RPC 2.0",
+  "server": {
+    "name": "shellsync",
+    "version": "0.2.0"
+  },
+  "protocol_version": "2025-06-18",
+  "tools": [
+    "audit_geometry",
+    "list_conflicts",
+    "simulate_fix",
+    "generate_board_frame"
+  ],
+  "run_command": "python tools/verify_model_host.py --vendor \"Tencent\" --model \"Hunyuan Hy\" --host \"WorkBuddy\"",
+  "samples": [
+    {
+      "id": "A",
+      "name": "审计真源",
+      "tool": "audit_geometry",
+      "arguments": {},
+      "expected": {
+        "interference_count": 5,
+        "out_of_bounds_count": 0
+      },
+      "actual": {
+        "interference_count": 5,
+        "out_of_bounds_count": 0
+      },
+      "passed": true
+    },
+    {
+      "id": "B",
+      "name": "识别冲突编号",
+      "tool": "list_conflicts",
+      "arguments": {},
+      "expected": {
+        "conflict_ids": [
+          "C1",
+          "C2",
+          "C3"
+        ]
+      },
+      "actual": {
+        "conflict_ids": [
+          "C1",
+          "C2",
+          "C3"
+        ]
+      },
+      "passed": true
+    },
+    {
+      "id": "C",
+      "name": "增量改版预演",
+      "tool": "simulate_fix",
+      "arguments": {
+        "patch": {
+          "battery": {
+            "left": 19.8
+          },
+          "speaker": {
+            "hole_depth": 3.3
+          }
+        },
+        "locked": [
+          "body",
+          "display"
+        ]
+      },
+      "expected": {
+        "before": 5,
+        "after": 2,
+        "removed_count": 3
+      },
+      "actual": {
+        "before": 5,
+        "after": 2,
+        "removed_count": 3,
+        "true_source_unmodified": true
+      },
+      "passed": true
+    },
+    {
+      "id": "D",
+      "name": "锁定约束拒绝",
+      "tool": "simulate_fix",
+      "arguments": {
+        "patch": {
+          "body": {
+            "w": 140.0
+          }
+        },
+        "locked": [
+          "body"
+        ]
+      },
+      "expected": {
+        "isError": true,
+        "error_contains": "锁定路径"
+      },
+      "actual": {
+        "isError": true,
+        "error": "锁定路径不可修改: ['body']"
+      },
+      "passed": true
+    }
+  ],
+  "all_passed": true,
+  "status": "已验证"
+}

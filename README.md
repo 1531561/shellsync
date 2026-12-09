@@ -27,7 +27,7 @@
 | 磁铁避让孔 / 异形板框（C2/C5 决策后） | 规划中 | 待 C2 决策 |
 | 增量改版 patch 预演 + 约束锁定 | 已实现 | `mcp_server.py` 的 `simulate_fix`，触碰锁定路径即拒绝 |
 | MCP Server 封装（供任意 Agent 调用） | 已实现 | 标准库实现 MCP stdio + JSON-RPC，`python mcp_server.py` 启动，零第三方依赖 |
-| 模型兼容性验证方案 | 已定义 | `docs/model_compat.md`，6 家统一样例与记录表，实测前均标待实测 |
+| 模型兼容性验证方案 | 已实现 | `tools/verify_model_host.py` 生成可复现记录；Tencent/Hunyuan Hy 已验证 4/4，其余 6 家待实测（见 `docs/verify_records/`） |
 | AI 自然语言 → 结构化 patch（模型侧解析） | 规划中 | 由 Agent 通过 MCP 工具完成，不需额外代码 |
 
 **已知限制（如实说明）**：当前干涉检测基于轴对齐包围盒，适用于本场景的方形/圆形特征；曲面精确求交、走线拓扑（冲突 C5）尚未纳入自动检测。`validate_geometry.py` 只读取真源，不写回。
@@ -71,18 +71,29 @@ Fusion 外壳重建需在 Autodesk Fusion 360 中运行：
 
 ## 模型接入记录
 
-本项目为工具生态赛道，模型接入为按需项。以下为计划适配的厂商；**实测记录将随作品提交补齐，未实测前不标注通过**。
+本项目为工具生态赛道，模型接入为按需项。赛事规则明确 WorkBuddy 为合规 Agent 宿主，且「只统计实测通过的厂商」。
+统一验证入口为 `tools/verify_model_host.py`，可复现记录见 `docs/verify_records/`，完整方案见 `docs/model_compat.md`。
 
-| 厂商 | 模型（待实测填写版本） | 用途 | 状态 |
-|---|---|---|---|
-| DeepSeek | 待填 | 自然语言改版意图 → 结构化 patch | 待实测 |
-| 智谱 GLM | 待填 | 同上 | 待实测 |
-| Google Gemini | 待填 | 同上 | 待实测 |
-| MiniMax | 待填 | 同上 | 待实测 |
-| OpenAI | 待填 | 同上 | 待实测 |
-| Anthropic Claude | 待填 | 同上 | 待实测 |
+| 厂商 | 模型及版本 | 宿主 / 接入方式 | 样例 A~D | 状态 |
+|---|---|---|---|---|
+| Tencent（腾讯） | Hunyuan Hy · WorkBuddy 内置 | WorkBuddy Desktop / MCP stdio | 4/4 通过 | **已验证** |
+| DeepSeek | 待填 | 待填 | 待测 | 待实测 |
+| 智谱 GLM | 待填 | 待填 | 待测 | 待实测 |
+| Google Gemini | 待填 | 待填 | 待测 | 待实测 |
+| MiniMax | 待填 | 待填 | 待测 | 待实测 |
+| OpenAI | 待填 | 待填 | 待测 | 待实测 |
+| Anthropic Claude | 待填 | 待填 | 待测 | 待实测 |
 
-> 说明：同一作品版本、同一组测试样例验证；每家注明模型名称与版本，附测试样例、预期结果与运行命令。仅统计实测通过项。
+复现已验证记录：
+
+```bash
+python tools/verify_model_host.py --vendor "Tencent" --model "Hunyuan Hy" \
+  --host "WorkBuddy" --out docs/verify_records/workbuddy_hunyuan
+# all_passed=true  status=已验证
+```
+
+> 说明：同一作品版本、同一组测试样例（A~D）验证；每家注明模型名称与版本，附测试样例、预期结果与运行命令。
+> 未实测厂商不计入兼容性加分，属规则允许的正常状态；不预先标注通过。
 
 ## 验收表
 

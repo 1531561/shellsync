@@ -40,6 +40,7 @@ class MCPClient:
 
     def close(self):
         self.p.stdin.close()
+        self.p.stdout.close()
         self.p.stderr.close()
         self.p.wait(timeout=10)
 
