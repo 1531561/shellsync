@@ -3,9 +3,9 @@
 
 模拟完整工作流：读入真源 → 检出冲突 → 应用修复参数 → 重新审计 →
 导出修复后真源 → 再次读入审计，验证结果一致且不漂移。
-这是 README 中"改 JSON → 两端同步 → 冲突数由 5 降为 0"案例的可运行内核。
+这是 README 中"改 JSON → 离线复算 → 冲突数由 5 降为 0"案例的可运行内核。
 """
-import copy
+
 import json
 import os
 import sys
@@ -17,13 +17,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 from validate_geometry import audit, load, PARAMS_PATH  # noqa: E402
 
 
-def apply_fix(p):
-    """对真源应用三项修复，返回新字典（不改入参）。"""
-    q = copy.deepcopy(p)
-    q["battery"]["left"] += 4.0     # C1：电池右移，避开左磁铁
-    q["pcb"]["w"] = 8.0             # C2：板框缩窄，避开右磁铁（示意修法）
-    q["speaker"]["hole_depth"] = 3.3  # C3：盲孔变浅，避开 USB-C 通道
-    return q
+from proposal import propose as apply_fix
 
 
 class TestEndToEnd(unittest.TestCase):

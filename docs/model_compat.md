@@ -1,3 +1,5 @@
+> 复核说明：历史记录仅证明本地 MCP 回放。厂商认证需另附实际模型请求、版本、工具调用及输出，当前尚未计入任何厂商。
+
 # 模型兼容性验证方案
 
 > 赛事要求：AI Agent 赛道须接入模型，工具生态赛道可按需接入。
@@ -64,7 +66,7 @@ python -m unittest tests.test_mcp_server -v
 
 | 厂商 | 模型名称 | 版本 | Agent 宿主 / 接入方式 | 样例 A | 样例 B | 样例 C | 样例 D | 状态 |
 |---|---|---|---|---|---|---|---|---|
-| Tencent（腾讯） | Hunyuan Hy | WorkBuddy 内置（宿主未提供细分版本号） | WorkBuddy Desktop / MCP stdio | 通过 | 通过 | 通过 | 通过 | **已验证** |
+| Tencent（腾讯） | Hunyuan Hy | WorkBuddy 内置（宿主未提供细分版本号） | WorkBuddy Desktop / MCP stdio | 通过 | 通过 | 通过 | 通过 | **仅 MCP 回放通过** |
 | DeepSeek | 待填 | 待填 | 待填 | 待测 | 待测 | 待测 | 待测 | 待实测 |
 | 智谱 GLM | 待填 | 待填 | 待填 | 待测 | 待测 | 待测 | 待测 | 待实测 |
 | Google Gemini | 待填 | 待填 | 待填 | 待测 | 待测 | 待测 | 待测 | 待实测 |
@@ -72,7 +74,7 @@ python -m unittest tests.test_mcp_server -v
 | OpenAI | 待填 | 待填 | 待填 | 待测 | 待测 | 待测 | 待测 | 待实测 |
 | Anthropic Claude | 待填 | 待填 | 待填 | 待测 | 待测 | 待测 | 待测 | 待实测 |
 
-### 已验证厂商详情
+### 历史回放详情
 
 **Tencent（腾讯）· Hunyuan Hy** — 记录：`docs/verify_records/workbuddy_hunyuan.md` / `.json`
 
@@ -81,12 +83,12 @@ python -m unittest tests.test_mcp_server -v
 - 运行命令：
   ```bash
   python tools/verify_model_host.py --vendor "Tencent" --model "Hunyuan Hy" \
-    --host "WorkBuddy" --out docs/verify_records/workbuddy_hunyuan
+    --host "WorkBuddy" --out build/rev-g/mcp_replay
   ```
 - 结果：样例 A~D 全部通过，`all_passed=true`，作品版本 `52604ce`。
 - 说明：模型版本按宿主实际提供情况如实标注，未虚构细分版本号。
 
 ## 实测后如何写入 README
 
-在 README「模型接入记录」表中，把对应行由「待实测」改为实际模型名与版本，状态改为「已验证」，
+取得真实模型调用证据后，在 README「模型接入记录」表中，把对应行由「待实测」改为实际模型名与版本，状态改为「已验证」，
 并在本文件附上该次运行的命令与输出片段（证明可复现）。**不要预先填写通过。**

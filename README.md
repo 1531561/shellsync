@@ -27,10 +27,16 @@
 | 磁铁避让孔 / 异形板框（C2/C5 决策后） | 规划中 | 待 C2 决策 |
 | 增量改版 patch 预演 + 约束锁定 | 已实现 | `mcp_server.py` 的 `simulate_fix`，触碰锁定路径即拒绝 |
 | MCP Server 封装（供任意 Agent 调用） | 已实现 | 标准库实现 MCP stdio + JSON-RPC，`python mcp_server.py` 启动，零第三方依赖 |
-| 模型兼容性验证方案 | 已实现 | `tools/verify_model_host.py` 生成可复现记录；Tencent/Hunyuan Hy 已验证 4/4，其余 6 家待实测（见 `docs/verify_records/`） |
+| 模型兼容性验证方案 | 已实现 | `tools/verify_model_host.py` 生成可复现记录；本地 MCP 回放 4/4，模型调用待取证（见 `docs/verify_records/`） |
 | AI 自然语言 → 结构化 patch（模型侧解析） | 规划中 | 由 Agent 通过 MCP 工具完成，不需额外代码 |
 
 **已知限制（如实说明）**：当前干涉检测基于轴对齐包围盒，适用于本场景的方形/圆形特征；曲面精确求交、走线拓扑（冲突 C5）尚未纳入自动检测。`validate_geometry.py` 只读取真源，不写回。
+
+## Rev.G 离线改版
+
+运行 `python tools/proposal.py`，打开 [对比报告](build/rev-g/index.html)（本地生成）。候选参数另存为同目录 product_params.json。原始参数保持不变。报告仅适用于本仓库的 Rev.G 基线。
+磁铁中心调整到 X 13 / 88.4、Y 7.5 / 70.5 mm。扬声器孔深 3.05 mm。试算值须经结构和声学复核。
+[阶段验收计划](docs/开发计划.md)
 
 ## 安装与运行
 
@@ -43,7 +49,7 @@ cd shellsync
 # 1. 几何自检（打印全部特征包围盒、越界、干涉）
 python tools/validate_geometry.py
 
-# 2. 运行测试案例（6 个文件，23 项测试）
+# 2. 运行测试案例（6 个文件，28 项测试）
 python -m unittest discover -s tests -v
 
 # 3. 由真源生成嘉立创EDA 板框工程（需本机装 EDA 专业版 v4.1.70+）
@@ -63,9 +69,10 @@ Fusion 外壳重建需在 Autodesk Fusion 360 中运行：
 
 | 案例 | 文件 | 预期结果 |
 |---|---|---|
+| 约束改版 | `tests/test_proposal.py` | 原板保留，缩板及不可行间隙被拒绝 |
 | C1/C2/C3 冲突基线回归 | `tests/test_conflict_baseline.py` | 冻结真源下恰好检出 5 处已知干涉，坐标与重叠量符合基线 |
-| 真源单点改动传导 | `tests/test_single_source.py` | 修改电池仓/磁铁参数后，干涉集合按预期变化，证明两端同源 |
-| 端到端：参数修复闭环 | `tests/test_end_to_end.py` | 应用修复参数后干涉数由 5 降为 0，且结果幂等 |
+| 真源单点改动传导 | `tests/test_single_source.py` | 修改电池仓/磁铁参数后，干涉集合按预期变化，验证离线检测响应 |
+| 离线：参数修复闭环 | `tests/test_end_to_end.py` | 应用修复参数后干涉数由 5 降为 0，且结果幂等 |
 | EDA 板框桥接（离线核验） | `tests/test_eda_bridge.py` | mm→mil 换算正确；样例工程板框为真源 36×72mm、板框层 11 |
 | MCP 协议与工具调用 | `tests/test_mcp_server.py` | 握手/工具列举/四工具调用均合规；锁定路径触碰即拒绝 |
 
@@ -76,7 +83,7 @@ Fusion 外壳重建需在 Autodesk Fusion 360 中运行：
 
 | 厂商 | 模型及版本 | 宿主 / 接入方式 | 样例 A~D | 状态 |
 |---|---|---|---|---|
-| Tencent（腾讯） | Hunyuan Hy · WorkBuddy 内置 | WorkBuddy Desktop / MCP stdio | 4/4 通过 | **已验证** |
+| Tencent（腾讯） | Hunyuan Hy · WorkBuddy 内置 | WorkBuddy Desktop / MCP stdio | 4/4 通过 | **仅 MCP 回放通过** |
 | DeepSeek | 待填 | 待填 | 待测 | 待实测 |
 | 智谱 GLM | 待填 | 待填 | 待测 | 待实测 |
 | Google Gemini | 待填 | 待填 | 待测 | 待实测 |
@@ -84,12 +91,12 @@ Fusion 外壳重建需在 Autodesk Fusion 360 中运行：
 | OpenAI | 待填 | 待填 | 待测 | 待实测 |
 | Anthropic Claude | 待填 | 待填 | 待测 | 待实测 |
 
-复现已验证记录：
+复现工具回放记录（输出至临时目录）：
 
 ```bash
 python tools/verify_model_host.py --vendor "Tencent" --model "Hunyuan Hy" \
-  --host "WorkBuddy" --out docs/verify_records/workbuddy_hunyuan
-# all_passed=true  status=已验证
+  --host "WorkBuddy" --out build/rev-g/mcp_replay
+# all_passed=true  status=MCP回放通过
 ```
 
 > 说明：同一作品版本、同一组测试样例（A~D）验证；每家注明模型名称与版本，附测试样例、预期结果与运行命令。

@@ -19,6 +19,7 @@ import json
 import os
 import sys
 import copy
+import math
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
@@ -95,11 +96,17 @@ def apply_patch(base, patch, locked=None):
     for k, v in patch.items():
         if k not in out:
             raise ValueError("未知参数分组: %s" % k)
-        if not isinstance(v, dict):
+        if not isinstance(out[k], dict) or not isinstance(v, dict):
             raise ValueError("参数分组 %s 的值必须是对象" % k)
         for fk, fv in v.items():
-            if fk not in out[k]:
+            if k == "pcb" and fk in ("w", "h") and fv != base[k][fk]:
+                raise ValueError("本案例锁定 PCB 尺寸，禁止缩板或扩板")
+            if fk not in out[k] and not (k == "magnet" and fk in ("left_x", "right_x")):
                 raise ValueError("未知参数字段: %s.%s" % (k, fk))
+            if type(fv) not in (int, float) or not math.isfinite(fv) or fv <= 0:
+                raise ValueError("预演仅接受有限正数")
+            if type(out[k].get(fk, 1)) not in (int, float):
+                raise ValueError("仅支持数值字段")
             out[k][fk] = fv
     return out
 

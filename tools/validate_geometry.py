@@ -37,6 +37,13 @@ def overlap(a, b, tol=0.0):
     return ox, oy, oz
 
 
+def magnet_centers(p):
+    g, b = p["magnet"], p["body"]
+    y = g["edge"]
+    return [(x, cy) for x in (g.get("left_x", y), g.get("right_x", b["w"] - y))
+            for cy in (y, b["h"] - y)]
+
+
 def build_features(p):
     """由真源参数构建全部特征的包围盒（mm）。仅几何推导，不修改 p。"""
     B, D, K = p["body"], p["display"], p["knob"]
@@ -53,10 +60,7 @@ def build_features(p):
     feats.append(box("导光环", K["cx"] - K["ring_d"] / 2, K["cy"] - K["ring_d"] / 2,
                      K["cx"] + K["ring_d"] / 2, K["cy"] + K["ring_d"] / 2,
                      T, T + K["ring_protrude"]))
-    for i, (mx, my) in enumerate([(G["edge"], G["edge"]),
-                                  (G["edge"], H - G["edge"]),
-                                  (W - G["edge"], G["edge"]),
-                                  (W - G["edge"], H - G["edge"])]):
+    for i, (mx, my) in enumerate(magnet_centers(p)):
         feats.append(box("磁铁%d" % (i + 1), mx - G["d"] / 2, my - G["d"] / 2,
                          mx + G["d"] / 2, my + G["d"] / 2, 0, G["depth"]))
     feats.append(box("喇叭孔阵区", S["cx"] - S["span"] / 2 - S["hole_d"] / 2,

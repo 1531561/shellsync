@@ -12,3 +12,4 @@ venv/
 *.eprj3
 !examples/**/*.eprj3
 .DS_Store
+/build/

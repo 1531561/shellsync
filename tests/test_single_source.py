@@ -38,15 +38,12 @@ class TestSingleSource(unittest.TestCase):
         self.assertIn(pair("喇叭孔阵区", "USB-C通道"), got)
 
     def test_magnet_inset_resolves_c2(self):
-        """右侧磁铁内移至 X=110（φ12 → X104~116）应离开板框左缘 X94.9？
-        否。板框覆盖 X94.9~130.9，磁铁仍在板内。改为移出板框：X>136.9 越界。
-        因此验证 C2 的正确修法是板框开避让孔——此处改为缩短板框宽度验证。"""
         p = copy.deepcopy(self.base)
-        p["pcb"]["w"] = 8.0  # 板框 X94.9~102.9，右侧磁铁 X114~126 不在其中
+        p["magnet"].update(right_x=88, edge=7.5)
         got = {pair(it["a"], it["b"]) for it in audit(p)["interferences"]}
         self.assertNotIn(pair("磁铁3", "PCB板框"), got)
         self.assertNotIn(pair("磁铁4", "PCB板框"), got)
-        self.assertIn(pair("磁铁1", "电池仓"), got)  # C1 不受影响
+        self.assertEqual(len(got), 1)  # 仅剩 C3
 
     def test_speaker_hole_shallower_resolves_c3(self):
         """喇叭盲孔深 3.5→3.3，孔底 Z6.7 高于 USB-C 通道顶 Z6.65，C3 消除。"""
@@ -58,8 +55,7 @@ class TestSingleSource(unittest.TestCase):
 
     def test_all_three_modifications_clear_all(self):
         p = copy.deepcopy(self.base)
-        p["battery"]["left"] += 4.0
-        p["pcb"]["w"] = 8.0
+        p["magnet"].update(left_x=9, right_x=88, edge=7.5)
         p["speaker"]["hole_depth"] = 3.3
         self.assertEqual(audit(p)["interferences"], [])
 

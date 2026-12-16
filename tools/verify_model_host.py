@@ -5,7 +5,7 @@
 每家须注明模型名称及版本，附测试样例、预期结果、运行命令。
 
 本脚本真实启动 shellsync MCP Server（stdio + JSON-RPC 2.0），完整握手后
-依次执行统一样例 A~D，逐项比对预期。全部通过才写入「已验证」记录；
+依次执行统一样例 A~D，逐项比对预期。全部通过才写入「MCP回放通过」记录；
 任一项不符即以非零状态退出，不生成通过记录。
 
 运行：
@@ -174,7 +174,7 @@ def build_record(vendor, model, model_version, host, host_version, note):
         "run_command": "python tools/verify_model_host.py --vendor \"%s\" --model \"%s\" --host \"%s\"" % (vendor, model, host),
         "samples": results,
         "all_passed": all_pass,
-        "status": "已验证" if all_pass else "未通过",
+        "status": "MCP回放通过" if all_pass else "未通过",
     }
     return record
 

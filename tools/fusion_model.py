@@ -3,7 +3,7 @@
 
 用法：
 1. Fusion 360 → 实用程序 → 脚本和附加模块 → 脚本页 → + → 选择本文件 → 运行
-2. 尺寸全部来自同目录 product_params.json；改 JSON 后重新运行即全模型联动
+2. 尺寸全部来自仓库 data/product_params.json；改 JSON 后重新运行即全模型联动
 3. 自动导出 STEP / STL 到本文件所在目录
 
 坐标系：原点=机身背面左下角；X 向右 0→133；Y 向上 0→78；Z 向正面 0→10。
@@ -50,30 +50,15 @@ DEFAULT_PARAMS = {
 
 
 def load_params():
-    """按优先级查找 product_params.json。
-
-    Fusion 通过「模块和附加模块」注册脚本时可能把脚本复制到
-    %appdata%\\Autodesk\\Autodesk Fusion 360\\API\\Scripts\\，
-    此时脚本同目录不再有 JSON，故保留项目原路径作为兜底。
-    """
+    """仓库优先。独立复制脚本时，须随附完整参数文件。"""
     here = os.path.dirname(os.path.abspath(__file__))
-    candidates = [
-        os.path.join(here, "product_params.json"),
-        r"D:\LLM\workbuddy\项目\智能冰箱贴\03_脚本与工具\product_params.json",
-    ]
-    for path in candidates:
-        try:
-            with open(path, "r", encoding="utf-8") as f:
-                data = json.load(f)
-            merged = {}
-            for k, v in DEFAULT_PARAMS.items():
-                merged[k] = dict(v)
-                if isinstance(data.get(k), dict):
-                    merged[k].update(data[k])
-            return merged, path
-        except Exception:
-            continue
-    return {k: dict(v) for k, v in DEFAULT_PARAMS.items()}, "内置默认值"
+    path = os.path.join(os.path.dirname(here), "data", "product_params.json")
+    if not os.path.isfile(path):
+        path = os.path.join(here, "product_params.json")
+    with open(path, encoding="utf-8") as src:
+        data = json.load(src)
+    data.setdefault("export", DEFAULT_PARAMS["export"].copy())
+    return data, path
 
 
 def run(context):
@@ -306,7 +291,7 @@ def run(context):
         # ========== 5. 磁铁沉孔（背面 Z=0 向内 depth） ==========
         sk = sketches.add(root.xYConstructionPlane)
         sk.name = "磁铁沉孔"
-        for mx in (G["edge"], W - G["edge"]):
+        for mx in (G.get("left_x", G["edge"]), G.get("right_x", W - G["edge"])):
             for my in (G["edge"], H - G["edge"]):
                 circle_at(sk, mx, my, G["d"] / 2.0)
         cut_all(sk, G["depth"] * MM)
