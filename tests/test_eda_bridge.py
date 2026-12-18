@@ -8,6 +8,9 @@
 import json
 import os
 import unittest
+import tempfile
+from pathlib import Path
+from tools.check_board import compare
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MM_TO_MIL = 1000.0 / 25.4
@@ -30,17 +33,31 @@ class TestEdaBridge(unittest.TestCase):
         self.assertTrue(os.path.exists(SAMPLE), "样例工程应含 PCB1.epcb2")
 
     def test_sample_frame_matches_truth(self):
-        with open(SAMPLE, encoding="utf-8") as f:
-            lines = f.read().splitlines()
-        polys = [ln for ln in lines if '"type":"POLY"' in ln]
-        self.assertTrue(polys, "样例工程应含 POLY 板框图元")
-        payload = json.loads(polys[0].split("||", 1)[1])
-        self.assertEqual(payload["layerId"], 11, "板框层须为 BOARD_OUTLINE=11")
-        path = payload["path"]
-        self.assertEqual(path[0], "R")
-        # 还原为 mm，与真源一致（落盘保留 4 位小数，容差 0.01mm）
-        self.assertAlmostEqual(path[3] / MM_TO_MIL, self.p["pcb"]["w"], places=2)
-        self.assertAlmostEqual(path[4] / MM_TO_MIL, self.p["pcb"]["h"], places=2)
+        self.assertTrue(compare(SAMPLE, self.p["pcb"])["passed"])
+
+    def check_copy(self, layers, dx=0, width=36):
+        with tempfile.TemporaryDirectory() as folder:
+            copy = Path(folder) / "board.epcb2"
+            rect = ["R", dx * MM_TO_MIL, 0, width * MM_TO_MIL, 72 * MM_TO_MIL, 0, 0]
+            copy.write_text("\n".join(
+                '{"type":"POLY"}||' + json.dumps({"layerId": layer, "path": rect})
+                for layer in layers), encoding="utf8")
+            return compare(copy, self.p["pcb"])
+
+    def test_other_layer_first(self):
+        self.assertTrue(self.check_copy([1, 11])["passed"])
+
+    def test_duplicate_or_missing(self):
+        for layers in ([11, 11], [1]):
+            with self.assertRaises(ValueError):
+                self.check_copy(layers)
+
+    def test_origin_tolerance(self):
+        self.assertTrue(self.check_copy([11], dx=0.01)["passed"])
+        self.assertFalse(self.check_copy([11], dx=-0.011)["passed"])
+
+    def test_accumulated_edge_error(self):
+        self.assertFalse(self.check_copy([11], dx=0.008, width=36.008)["passed"])
 
 
 if __name__ == "__main__":
