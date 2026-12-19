@@ -49,7 +49,7 @@ cd shellsync
 # 1. 几何自检（打印全部特征包围盒、越界、干涉）
 python tools/validate_geometry.py
 
-# 2. 运行测试案例（6 个文件，32 项测试）
+# 2. 运行测试案例（7 个文件，37 项测试）
 python -m unittest discover -s tests -v
 
 # 3. 由真源生成嘉立创EDA 板框工程（需本机装 EDA 专业版 v4.1.70+）
@@ -65,10 +65,11 @@ Fusion 外壳重建需在 Autodesk Fusion 360 中运行：
 实用程序 → 脚本和附加模块 → 脚本页 → 添加 `tools/fusion_model.py` → 运行。
 运行后自动导出 STEP / STL 到脚本所在目录。改 `data/product_params.json` 后重新运行即全模型联动。
 
-## 测试案例（6 个，均可运行）
+## 测试案例（7 个，均可运行）
 
 | 案例 | 文件 | 预期结果 |
 |---|---|---|
+| 磁铁避让 | tests/test_keepouts.py | 基线两处，候选零处，板框不匹配时拒绝 |
 | 约束改版 | `tests/test_proposal.py` | 原板保留，缩板及不可行间隙被拒绝 |
 | C1/C2/C3 冲突基线回归 | `tests/test_conflict_baseline.py` | 冻结真源下恰好检出 5 处已知干涉，坐标与重叠量符合基线 |
 | 真源单点改动传导 | `tests/test_single_source.py` | 修改电池仓/磁铁参数后，干涉集合按预期变化，验证离线检测响应 |
@@ -118,7 +119,7 @@ shellsync/
 │   ├── jlceda_bridge.py            # 真源 → EDA 板框工程（入口）
 │   └── draw_board_frame.js         # EDA 端板框绘制脚本
 ├── mcp_server.py                   # MCP Server 入口（零第三方依赖）
-├── tests/                          # 6 个可运行测试案例
+├── tests/                          # 7 个可运行测试案例
 ├── docs/
 │   ├── 验收表.md                   # 目标-实现对照
 │   ├── eda_probe.md                # EDA API 探测记录
@@ -136,3 +137,9 @@ shellsync/
 运行 `python tools/check_board.py` 检查仓库样例，或用 `python tools/check_board.py 文件.epcb2 --params 参数.json` 指定副本。按板框层 11 筛选唯一矩形 POLY，检查板内局部原点和四边偏差（左、下、右、上）。通过返回 0，任一边偏差超过 0.01 mm 返回 1，缺失、重复或不支持的矩形格式返回 2。
 
 样例回读 35.99999912 × 72.00000078 mm。仅验证磁盘记录与 JSON 的一致性，尚未验证 STEP 对齐、实物公差、异形轮廓和禁布区。
+
+## 12 月 19 日 · 磁铁禁布区预览
+
+在仓库根目录运行 `python -m tools.keepouts`。默认间隙 0.5 mm，原版磁铁 3、4 各产生一个 13 × 13 mm 矩形。先运行 `python tools/proposal.py`，再运行 `python -m tools.keepouts --params build/rev-g/product_params.json`，候选应返回空列表。追加 `--gap 0.6` 可复现板边两条 0.1 mm 宽的避让区域。
+
+按 PCB 左下角局部坐标输出 [左, 下, 右, 上]，单位 mm。以圆形投影判断是否进入名义板框，相切忽略，进入时裁剪保守外接矩形。只读预览，不写入 EDA。禁布不能消除磁铁与板材本身的实体干涉。
