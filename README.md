@@ -49,7 +49,7 @@ cd shellsync
 # 1. 几何自检（打印全部特征包围盒、越界、干涉）
 python tools/validate_geometry.py
 
-# 2. 运行测试案例（7 个文件，37 项测试）
+# 2. 运行测试案例（8 个文件，38 项测试）
 python -m unittest discover -s tests -v
 
 # 3. 由真源生成嘉立创EDA 板框工程（需本机装 EDA 专业版 v4.1.70+）
@@ -65,10 +65,11 @@ Fusion 外壳重建需在 Autodesk Fusion 360 中运行：
 实用程序 → 脚本和附加模块 → 脚本页 → 添加 `tools/fusion_model.py` → 运行。
 运行后自动导出 STEP / STL 到脚本所在目录。改 `data/product_params.json` 后重新运行即全模型联动。
 
-## 测试案例（7 个，均可运行）
+## 测试案例（8 个，均可运行）
 
 | 案例 | 文件 | 预期结果 |
 |---|---|---|
+| 禁布区落盘检查 | tests/test_region_demo.py | 拒绝错误 ID、层、规则及位置 |
 | 磁铁避让 | tests/test_keepouts.py | 基线两处，候选零处，板框不匹配时拒绝 |
 | 约束改版 | `tests/test_proposal.py` | 原板保留，缩板及不可行间隙被拒绝 |
 | C1/C2/C3 冲突基线回归 | `tests/test_conflict_baseline.py` | 冻结真源下恰好检出 5 处已知干涉，坐标与重叠量符合基线 |
@@ -119,7 +120,7 @@ shellsync/
 │   ├── jlceda_bridge.py            # 真源 → EDA 板框工程（入口）
 │   └── draw_board_frame.js         # EDA 端板框绘制脚本
 ├── mcp_server.py                   # MCP Server 入口（零第三方依赖）
-├── tests/                          # 7 个可运行测试案例
+├── tests/                          # 8 个可运行测试案例
 ├── docs/
 │   ├── 验收表.md                   # 目标-实现对照
 │   ├── eda_probe.md                # EDA API 探测记录
@@ -143,3 +144,9 @@ shellsync/
 在仓库根目录运行 `python -m tools.keepouts`。默认间隙 0.5 mm，原版磁铁 3、4 各产生一个 13 × 13 mm 矩形。先运行 `python tools/proposal.py`，再运行 `python -m tools.keepouts --params build/rev-g/product_params.json`，候选应返回空列表。追加 `--gap 0.6` 可复现板边两条 0.1 mm 宽的避让区域。
 
 按 PCB 左下角局部坐标输出 [左, 下, 右, 上]，单位 mm。以圆形投影判断是否进入名义板框，相切忽略，进入时裁剪保守外接矩形。只读预览，不写入 EDA。禁布不能消除磁铁与板材本身的实体干涉。
+
+## 12 月 21 日 · 嘉立创 EDA 顶层禁布区实测
+
+检查 tools/jlceda_bridge.py 的 LCEDA 和 PROJECTS_DIR 是否与本机一致，再从仓库根目录运行 `python -m tools.region_demo`。每次命令从样例副本计算区域，在本机新建并保留一个 ShellSyncTest 工程，重建矩形板框，不修改原工程。
+
+同一会话内先写入两个顶层禁止元件、布线的区域，再次调用新增 0 个。名称回读为空，改用图元 ID 集合保护，关闭会话后核验文件中两个 ID、规则和矩形参数（容差 0.01 mm）。尚未验证跨会话更新、底层规则及已有走线铺铜保护。
