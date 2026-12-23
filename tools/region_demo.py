@@ -15,6 +15,8 @@ def main():
         sample = Path(temp) / "sample"
         shutil.copytree(ROOT / "examples/fridge_board", sample)
         zones = preview(sample / "pcb/PCB1.epcb2", params)["regions"]
+        params["magnet"]["right_x"] = 119.0
+        moved = preview(sample / "pcb/PCB1.epcb2", params)["regions"]
     if not zones:
         raise ValueError("No regions to test")
     name = "ShellSyncTest_" + uuid4().hex[:10]
@@ -39,7 +41,62 @@ def main():
 
     files = list(Path(bridge.PROJECTS_DIR).glob(f"*{name}*/pcb/*.epcb2"))
     verify(files, ids, zones)
-    print("Saved regions verified")
+    changes = plan(files, ids, zones, moved)
+    before = protected(files, ids)
+    index, = files[0].parent.parent.glob("*.eprj3")
+    session = bridge.run_cli("open", "--path", str(index), "--headless", "true")["value"]["sessionId"]
+    try:
+        report = bridge.invoke(session, code_file=str(ROOT / "tools/update_regions.js"),
+                               args_obj={"pcb": frame["pcbUuid"],
+                                         "changes": changes, "ids": ids})
+        print(report, flush=True)
+        if report["ids"] != ids:
+            raise ValueError("Unexpected region IDs after update")
+    finally:
+        bridge.run_cli("session", "close", "--session", session)
+    verify(files, ids, moved)
+    if before != protected(files, ids):
+        raise ValueError("Other PCB primitives changed")
+    print("Reopened project and verified moved regions")
+
+
+def records(files):
+    for file in files:
+        for line in file.read_text(encoding="utf-8-sig").splitlines():
+            if line.strip():
+                header, body = line.split("||", 1)
+                yield file.name, json.loads(header), body.rstrip("|")
+
+
+def protected(files, ids):
+    return sorted((name, h["type"], h.get("id", ""), body)
+                  for name, h, body in records(files)
+                  if h["type"] in {"POLY", "LINE", "ARC", "POUR", "VIA", "PAD", "COMPONENT"}
+                  or (h["type"] == "REGION" and h["id"] not in ids))
+
+
+def plan(files, ids, old, new):
+    verify(files, ids, old)
+    targets = {z["magnet"]: z["xyxy_mm"] for z in new}
+    if len(targets) != len(new) or set(targets) != {z["magnet"] for z in old}:
+        raise ValueError("Adding or removing magnets requires review")
+    changes = []
+    for _, header, body in records(files):
+        if header["type"] != "REGION":
+            continue
+        r = json.loads(body)
+        if r.get("locked"):
+            raise ValueError("Locked region")
+        x,y,w,h = [v * .0254 for v in r["path"][0][1:5]]
+        box = [x,y,x+w,y+h]
+        matches = [z for z in old if max(abs(a-b) for a,b in zip(box,z["xyxy_mm"])) < .0001]
+        if len(matches) != 1:
+            raise ValueError("Ambiguous or edited region")
+        source = matches[0]
+        target = targets[source["magnet"]]
+        if target != source["xyxy_mm"]:
+            changes.append({"id": header["id"], "box": target})
+    return changes
 
 
 def verify(files, ids, zones):
