@@ -46,3 +46,22 @@ class RegionTest(unittest.TestCase):
             region["path"][0][1] = 0.1
             save()
             self.assertRaises(ValueError, plan, [path], ["A"], old, new)
+
+    def test_copper_snapshot(self):
+        from tools.region_demo import copper_snapshot
+        fixture = {"PAD": ["p", "q"], "LINE": ["l"], "POUR": ["c"]}
+        with tempfile.TemporaryDirectory() as folder:
+            board = Path(folder) / "copy.epcb2"
+            lines = [json.dumps({"type": k, "id": uid}) + '||{"layerId":1,"netName":"GND","width":10}'
+                     for k, ids in fixture.items() for uid in ids]
+            board.write_text("\n".join(lines))
+            original = copper_snapshot(board, fixture)
+            for i in range(len(lines)):
+                board.write_text("\n".join(lines[:i] + lines[i+1:]))
+                self.assertRaises(ValueError, copper_snapshot, board, fixture)
+                modified = lines.copy()
+                modified[i] = modified[i].replace('"width":10', '"width":9')
+                board.write_text("\n".join(modified))
+                self.assertNotEqual(original, copper_snapshot(board, fixture))
+            board.write_text("\n".join(lines + lines[:1]))
+            self.assertRaises(ValueError, copper_snapshot, board, fixture)

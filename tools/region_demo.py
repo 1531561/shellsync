@@ -1,7 +1,6 @@
 """Create an isolated EDA test project from a verified copy of the sample."""
 import json
 import shutil
-import tempfile
 from pathlib import Path
 from uuid import uuid4
 
@@ -11,24 +10,28 @@ from .keepouts import ROOT, load, preview
 
 def main():
     params = load()
-    with tempfile.TemporaryDirectory() as temp:
-        sample = Path(temp) / "sample"
-        shutil.copytree(ROOT / "examples/fridge_board", sample)
-        zones = preview(sample / "pcb/PCB1.epcb2", params)["regions"]
-        params["magnet"]["right_x"] = 119.0
-        moved = preview(sample / "pcb/PCB1.epcb2", params)["regions"]
+    sample = ROOT / "build" / ("ShellSyncTest_" + uuid4().hex[:10])
+    shutil.copytree(ROOT / "examples/fridge_board", sample)
+    print(sample.name, flush=True)
+    board = sample / "pcb/PCB1.epcb2"
+    files = list(board.parent.glob("*.epcb2"))
+    pcb, = [json.loads(body)["uuid"] for _, header, body in records([board])
+            if header["type"] == "DOCHEAD"]
+    zones = preview(board, params)["regions"]
+    params["magnet"]["right_x"] = 119.0
+    moved = preview(board, params)["regions"]
     if not zones:
         raise ValueError("No regions to test")
-    name = "ShellSyncTest_" + uuid4().hex[:10]
-    print(name, flush=True)
-    session = bridge.run_cli("open", "--headless", "true")["value"]["sessionId"]
+    index = sample / "fridge_board.eprj3"
+    session = bridge.run_cli("open", "--path", str(index), "--headless", "true")["value"]["sessionId"]
     try:
-        uid = bridge.create_project(session, name, name)
-        frame = bridge.draw_frame(session, uid, params["pcb"]["w"], params["pcb"]["h"])
+        fixture = bridge.invoke(session, code_file=str(ROOT / "tools/copper_fixture.js"),
+                                args_obj={"pcb": pcb})
+        before = copper_snapshot(board, fixture)
         ids = []
         for expected in (len(zones), 0):
             report = bridge.invoke(session, code_file=str(ROOT / "tools/write_regions.js"),
-                                   args_obj={"pcb": frame["pcbUuid"], "zones": zones, "expectedIds": ids})
+                                   args_obj={"pcb": pcb, "zones": zones, "expectedIds": ids})
             print(report, flush=True)
             if report["created"] != expected or report["count"] != len(zones):
                 raise RuntimeError("Unexpected region count")
@@ -39,15 +42,16 @@ def main():
         bridge.run_cli("session", "close", "--session", session)
 
 
-    files = list(Path(bridge.PROJECTS_DIR).glob(f"*{name}*/pcb/*.epcb2"))
     verify(files, ids, zones)
     changes = plan(files, ids, zones, moved)
-    before = protected(files, ids)
+    if before != copper_snapshot(board, fixture):
+        raise ValueError("Copper changed during initial region creation")
+    baseline = protected(files, ids)
     index, = files[0].parent.parent.glob("*.eprj3")
     session = bridge.run_cli("open", "--path", str(index), "--headless", "true")["value"]["sessionId"]
     try:
         report = bridge.invoke(session, code_file=str(ROOT / "tools/update_regions.js"),
-                               args_obj={"pcb": frame["pcbUuid"],
+                               args_obj={"pcb": pcb,
                                          "changes": changes, "ids": ids})
         print(report, flush=True)
         if report["ids"] != ids:
@@ -55,7 +59,7 @@ def main():
     finally:
         bridge.run_cli("session", "close", "--session", session)
     verify(files, ids, moved)
-    if before != protected(files, ids):
+    if before != copper_snapshot(board, fixture) or baseline != protected(files, ids):
         raise ValueError("Other PCB primitives changed")
     print("Reopened project and verified moved regions")
 
@@ -66,6 +70,27 @@ def records(files):
             if line.strip():
                 header, body = line.split("||", 1)
                 yield file.name, json.loads(header), body.rstrip("|")
+
+
+def copper_snapshot(board, fixture):
+    expected = {"PAD": 2, "LINE": 1, "POUR": 1}
+    if {k: len(v) for k, v in fixture.items()} != expected:
+        raise ValueError("Incomplete test fixture")
+    wanted = {(kind, uid) for kind, values in fixture.items() for uid in values}
+    if len(wanted) != 4:
+        raise ValueError("Duplicate fixture ID")
+    snapshot = {}
+    for _, header, body in records([board]):
+        key = (header["type"], header.get("id"))
+        if key not in wanted:
+            continue
+        data = json.loads(body)
+        if key in snapshot or data.get("netName") != "GND" or data.get("layerId") != 1:
+            raise ValueError("Unexpected copper state")
+        snapshot[key] = data
+    if snapshot.keys() != wanted:
+        raise ValueError("Missing saved copper")
+    return snapshot
 
 
 def protected(files, ids):
