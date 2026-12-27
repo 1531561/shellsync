@@ -49,7 +49,7 @@ cd shellsync
 # 1. 几何自检（打印全部特征包围盒、越界、干涉）
 python tools/validate_geometry.py
 
-# 2. 运行测试案例（8 个文件，40 项测试）
+# 2. 运行测试案例（8 个文件，44 项测试）
 python -m unittest discover -s tests -v
 
 # 3. 由真源生成嘉立创EDA 板框工程（需本机装 EDA 专业版 v4.1.70+）
@@ -162,3 +162,9 @@ shellsync/
 在嘉立创 EDA 专业版环境执行 `python -m tools.region_demo`。在样例副本的顶层创建两枚 GND 焊盘、一条连接走线和一块实心铺铜。按 API 返回的四个 ID 从 PCB 文件读取图元，缺失、重复或网络和层不符均报错。首次写入两处禁布区、重复调用新增零处，关闭后重开并左移两处禁布区 1 mm。对比三个阶段，四个图元的 ID 和保存属性全部一致。
 
 测试图元位于禁布区移动范围之外。此项仅验证铺铜定义，未检查重新覆铜后的实际铜面、DRC 或用户生产板。离线测试 `python -m unittest discover -s tests -p test_region_demo.py` 可验证缺失、重复与属性变化检测。
+
+## 12 月 27 日 · 分层走线保护
+
+分别运行 `python -m tools.region_demo --layer 1`（顶层）与 `python -m tools.region_demo --layer 2`（底层）。各生成一个独立副本。禁布区矩形按半线宽向外扩展后检查同层直线，相切也拦截，角部判断偏保守。故意把磁铁 3 的测试区域放到 GND 走线上，预期拒绝并核对 PCB 文件字节未变。随后正常左移 1 mm，保存并复核两处区域和四个铜图元。
+
+成功后 build/ShellSyncTest_*/scene.json 输出板框尺寸、层号、测试走线和三组区域，单位 mm，原点为 PCB 左下角。区域为输入目标值，落盘结果另按 0.01 mm 容差验证。当前仅在独立副本上做写前直线检查，未覆盖弧线、焊盘碰撞、并发编辑或完整 DRC。

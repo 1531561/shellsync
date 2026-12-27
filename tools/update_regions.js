@@ -1,3 +1,5 @@
+const {layer = 1} = __CLI__.args;
+if (![1, 2].includes(layer)) throw Error("Invalid copper layer");
 const {pcb, changes, ids} = __CLI__.args;
 for (let i=0; i<40 && !await eda.dmt_Project.getCurrentProjectInfo(); i++)
   await new Promise(resolve => setTimeout(resolve, 250));
@@ -9,7 +11,7 @@ const rows = await api.getAll();
 const keys = list => list.map(r => r.getState_PrimitiveId()).sort();
 if (JSON.stringify(keys(rows)) !== JSON.stringify(ids) ||
     changes.some(c => !ids.includes(c.id)) ||
-    rows.some(r => r.getState_PrimitiveLock() || r.getState_Layer() !== 1 ||
+    rows.some(r => r.getState_PrimitiveLock() || r.getState_Layer() !== layer ||
       r.getState_RuleType().slice().sort().join() !== "2,5"))
   throw Error("Region state changed");
 for (const {id, box} of changes) {

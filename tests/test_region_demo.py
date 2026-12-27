@@ -65,3 +65,31 @@ class RegionTest(unittest.TestCase):
                 self.assertNotEqual(original, copper_snapshot(board, fixture))
             board.write_text("\n".join(lines + lines[:1]))
             self.assertRaises(ValueError, copper_snapshot, board, fixture)
+
+class TestTrackGuard(unittest.TestCase):
+    def setUp(self):
+        self.trace = dict(startX=0, startY=100, endX=200, endY=100, width=10, layerId=1)
+        self.box = [1, 2.667, 2, 3]
+
+    def test_contact_including_width(self):
+        from tools.track_guard import intersects
+        self.assertTrue(intersects(self.trace, self.box))
+        self.assertFalse(intersects(self.trace, [1, 2.668, 2, 3]))
+
+    def test_diagonal_and_vertical(self):
+        from tools.track_guard import intersects
+        self.assertFalse(intersects(dict(self.trace, startY=0, endY=200), self.box))
+        self.assertTrue(intersects(dict(self.trace, startX=60, endX=60, startY=200, endY=0), self.box))
+
+    def test_layer_filter(self):
+        from tools.track_guard import guard, TrackConflict
+        zones = [dict(magnet=3, xyxy_mm=self.box)]
+        tracks = [("trace", dict(self.trace, layerId=2))]
+        guard(tracks, zones)
+        with self.assertRaises(TrackConflict):
+            guard(tracks, zones, layer=2)
+
+    def test_invalid_width(self):
+        from tools.track_guard import intersects
+        for w in (0, -1, None, float("nan")):
+            self.assertRaises(ValueError, intersects, dict(self.trace, width=w), self.box)
